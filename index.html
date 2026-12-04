@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novedades de Planta · Power Automate</title>
+<meta name="description" content="Ejercicio paso a paso de Power Automate: reporte de novedades en planta con Forms, Excel, condición, Outlook y Teams. Bootcamp CESDE.">
+<style>
+  :root{
+    --rosa:#E91E63; --rosa-osc:#B0124A; --rosa-suave:#FDE7EF;
+    --tinta:#1F2430; --gris:#5B6170; --linea:#E4E6EB; --fondo:#F6F7F9; --card:#FFFFFF;
+    --verde:#1E8E5A; --verde-suave:#E3F5EC; --ambar:#B26A00; --ambar-suave:#FFF3DC;
+    --azul:#1F5FBF; --azul-suave:#E6EEFB; --rojo:#C62828; --rojo-suave:#FDE8E8;
+    --code:#F1F2F5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --rosa:#FF4F8B; --rosa-osc:#FF7AA6; --rosa-suave:#3A1626;
+      --tinta:#ECEDF0; --gris:#A6ABB6; --linea:#2E323B; --fondo:#14161A; --card:#1C1F25;
+      --verde:#4CC38A; --verde-suave:#16301F; --ambar:#F0B54A; --ambar-suave:#33260F;
+      --azul:#7EA8F0; --azul-suave:#16233A; --rojo:#FF7B7B; --rojo-suave:#3A1818; --code:#262A31;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--fondo);color:var(--tinta);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.55;font-size:16px}
+  a{color:var(--rosa)}
+  .wrap{max-width:820px;margin:0 auto;padding:0 16px}
+
+  /* Encabezado */
+  header.top{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--linea)}
+  .top .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px}
+  .marca{font-weight:700;font-size:14px;white-space:nowrap}
+  .marca span{color:var(--rosa)}
+  .barra{flex:1;height:8px;background:var(--linea);border-radius:99px;overflow:hidden}
+  .barra i{display:block;height:100%;width:0;background:var(--rosa);transition:width .3s}
+  .contador{font-size:13px;color:var(--gris);white-space:nowrap}
+
+  /* Portada */
+  .hero{padding:32px 0 8px}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--rosa)}
+  h1{font-size:30px;line-height:1.2;margin:6px 0 10px}
+  h2{font-size:23px;line-height:1.25;margin:4px 0 8px}
+  h3{font-size:17px;margin:18px 0 6px}
+  .lead{font-size:17px;color:var(--gris);margin:0 0 16px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .chip{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--linea)}
+
+  .card{background:var(--card);border:1px solid var(--linea);border-radius:14px;padding:20px;margin:16px 0}
+  .aviso{font-size:13px;color:var(--gris)}
+
+  /* Mapa del flujo */
+  .flujo{display:flex;flex-direction:column;align-items:center;gap:0;margin:8px 0}
+  .nodo{width:100%;max-width:420px;border:2px solid var(--linea);border-radius:10px;padding:10px 12px;background:var(--card);text-align:center;font-size:14px}
+  .nodo b{display:block;font-size:15px}
+  .nodo.inicio{border-color:var(--rosa);background:var(--rosa-suave)}
+  .nodo.decision{border-color:var(--ambar);background:var(--ambar-suave)}
+  .flecha{width:2px;height:18px;background:var(--gris);position:relative}
+  .flecha:after{content:"";position:absolute;bottom:-5px;left:-4px;border:5px solid transparent;border-top-color:var(--gris)}
+  .ramas{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:520px;margin-top:22px}
+  .rama{border-radius:10px;padding:10px;font-size:13px;text-align:center}
+  .rama b{display:block;font-size:13px;margin-bottom:4px}
+  .rama.si{background:var(--rojo-suave);border:2px solid var(--rojo)}
+  .rama.no{background:var(--verde-suave);border:2px solid var(--verde)}
+
+  /* Agenda */
+  table.agenda{width:100%;border-collapse:collapse;font-size:14px}
+  .agenda td{padding:8px 6px;border-bottom:1px solid var(--linea);vertical-align:top}
+  .agenda td:last-child{text-align:right;white-space:nowrap;color:var(--gris)}
+  .agenda tr:last-child td{border-bottom:0;font-weight:700;color:var(--tinta)}
+
+  /* Índice */
+  .indice{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin:10px 0 0}
+  .indice button{height:42px;border-radius:10px;border:1px solid var(--linea);background:var(--card);color:var(--tinta);font-weight:700;cursor:pointer;font-size:14px}
+  .indice button.hecho{background:var(--verde-suave);border-color:var(--verde);color:var(--verde)}
+  .indice button.actual{outline:3px solid var(--rosa);outline-offset:1px}
+
+  /* Pasos */
+  .paso{display:none}
+  .paso.activo{display:block}
+  body.todos .paso{display:block}
+  .paso-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .tiempo{font-size:13px;font-weight:600;color:var(--gris);background:var(--fondo);border:1px solid var(--linea);padding:2px 10px;border-radius:99px}
+  .objetivo{color:var(--gris);margin:0 0 12px}
+  ol.acciones{padding-left:22px;margin:8px 0}
+  ol.acciones li{margin:7px 0}
+  ol.acciones li::marker{color:var(--rosa);font-weight:700}
+  .ui{font-weight:600;background:var(--code);border:1px solid var(--linea);border-radius:6px;padding:0 6px;white-space:nowrap}
+  code,.cod{font-family:Consolas,"Cascadia Mono",monospace;font-size:14px;background:var(--code);border-radius:6px;padding:1px 6px}
+  .copiable{display:flex;align-items:center;gap:8px;background:var(--code);border:1px solid var(--linea);border-radius:10px;padding:10px 12px;margin:8px 0;overflow-x:auto}
+  .copiable code{background:none;padding:0;flex:1;white-space:pre;word-break:normal}
+  .btn-copiar{flex:none;border:1px solid var(--rosa);color:var(--rosa);background:var(--card);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600;cursor:pointer}
+
+  table.mapa{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+  .mapa th{text-align:left;background:var(--rosa-suave);color:var(--tinta);padding:8px;border:1px solid var(--linea)}
+  .mapa td{padding:8px;border:1px solid var(--linea);vertical-align:top}
+  .tabla-scroll{overflow-x:auto}
+
+  .nota{border-left:4px solid var(--azul);background:var(--azul-suave);padding:10px 12px;border-radius:0 10px 10px 0;margin:12px 0;font-size:15px}
+  .ojo{border-left:4px solid var(--ambar);background:var(--ambar-suave);padding:10px 12px;border-radius:0 10px 10px 0;margin:12px 0;font-size:15px}
+  .nota b:first-child,.ojo b:first-child{display:block;margin-bottom:2px}
+
+  .check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--linea);border-radius:10px;margin-top:14px;cursor:pointer;user-select:none}
+  .check input{width:20px;height:20px;accent-color:var(--verde);flex:none;margin-top:2px}
+  .check.ok{border-style:solid;border-color:var(--verde);background:var(--verde-suave)}
+
+  .nav{display:flex;gap:10px;justify-content:space-between;margin:8px 0 24px}
+  .btn{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
+  .btn.prim{background:var(--rosa);color:#fff}
+  .btn.sec{background:var(--card);color:var(--tinta);border:1px solid var(--linea)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .ver-todos{background:none;border:0;color:var(--rosa);font-weight:600;cursor:pointer;padding:0;font-size:14px}
+
+  figure.captura{margin:14px 0;border:1px solid var(--linea);border-radius:10px;overflow:hidden;background:#fff}
+  figure.captura img{display:block;width:100%;height:auto;cursor:zoom-in}
+  figure.captura.chica img{max-width:520px;margin:0 auto}
+  figure.captura figcaption{font-size:13px;color:var(--gris);background:var(--fondo);padding:6px 10px;border-top:1px solid var(--linea)}
+  .visor{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;cursor:zoom-out}
+  .visor.on{display:flex}
+  .visor img{max-width:100%;max-height:100%;border-radius:8px}
+  footer{color:var(--gris);font-size:13px;text-align:center;padding:24px 0 40px}
+  @media (max-width:520px){
+    h1{font-size:25px} h2{font-size:20px}
+    .ramas{grid-template-columns:1fr}
+    .card{padding:16px}
+    .marca{display:none}
+  }
+  @media print{
+    header.top,.nav,.indice-card,.check,.btn-copiar{display:none!important}
+    .paso{display:block!important;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="marca">Bootcamp <span>Power Automate</span> · CESDE</div>
+    <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+    <div class="contador" id="contador">0/15</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- PORTADA -->
+  <section class="hero">
+    <div class="kicker">Ejercicio 2 · Industria de alimentos</div>
+    <h1>Reporte de novedades en planta</h1>
+    <p class="lead">Construye un flujo que recibe los reportes de la planta, los registra solos en Excel y, si la novedad es urgente, alerta al supervisor por correo y por Teams en segundos.</p>
+    <div class="chips">
+      <span class="chip">60 minutos</span>
+      <span class="chip">Microsoft Forms</span>
+      <span class="chip">Excel</span>
+      <span class="chip">Condición</span>
+      <span class="chip">Outlook</span>
+      <span class="chip">Teams</span>
+    </div>
+  </section>
+
+  <div class="card">
+    <h2>El caso</h2>
+    <p>Eres practicante en el área administrativa de una planta de galletas (como las de Noel, del Grupo Nutresa). Todos los días operarios y líderes reportan novedades: un lote con mal sellado, una banda transportadora que se detuvo, un insumo que no llegó, un riesgo de seguridad.</p>
+    <p><b>Hoy el proceso es así:</b> la novedad llega por WhatsApp o en un papel, alguien la pasa a mano a un Excel al final del turno y el supervisor se entera horas después, incluso cuando era urgente.</p>
+    <p><b>Lo que vas a construir:</b> un formulario que cualquiera llena desde el celular. Al enviarlo, Power Automate guarda el registro en Excel y decide: si la prioridad es <b>Alta</b>, avisa de inmediato al supervisor; si no, le confirma al reportante que su novedad quedó registrada.</p>
+    <p class="aviso">Caso simulado con fines académicos. No usa datos ni sistemas reales de ninguna empresa.</p>
+  </div>
+
+  <div class="card">
+    <h2>Mapa del flujo</h2>
+    <div class="flujo">
+      <div class="nodo inicio"><b>Se envía el formulario</b>Disparador de Microsoft Forms</div>
+      <div class="flecha"></div>
+      <div class="nodo"><b>Obtener los detalles de la respuesta</b>Lee lo que escribió el reportante</div>
+      <div class="flecha"></div>
+      <div class="nodo"><b>Agregar una fila en Excel</b>Queda el registro con fecha y estado</div>
+      <div class="flecha"></div>
+      <div class="nodo decision"><b>¿La prioridad es Alta?</b>Condición</div>
+      <div class="ramas">
+        <div class="rama si"><b>SÍ (rama True)</b>Correo urgente al supervisor<br>Alerta en Teams</div>
+        <div class="rama no"><b>NO (rama False)</b>Correo de confirmación al reportante</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Agenda de la hora</h2>
+    <table class="agenda">
+      <tr><td>Pasos 1 y 2 · Ingreso y formulario</td><td>12 min</td></tr>
+      <tr><td>Paso 3 · Excel con tabla</td><td>7 min</td></tr>
+      <tr><td>Pasos 4 a 6 · Crear el flujo y leer la respuesta</td><td>9 min</td></tr>
+      <tr><td>Paso 7 · Guardar en Excel</td><td>8 min</td></tr>
+      <tr><td>Pasos 8 a 11 · Condición, correos y Teams</td><td>14 min</td></tr>
+      <tr><td>Pasos 12 a 15 · Pruebas y cierre</td><td>10 min</td></tr>
+      <tr><td>Total</td><td>60 min</td></tr>
+    </table>
+    <div class="nota"><b>Antes de empezar</b>Usa tu <b>cuenta institucional de CESDE</b> en todas las herramientas (Forms, Excel, Power Automate, Outlook y Teams). Si mezclas cuentas personales, el flujo no encuentra el formulario ni el archivo.</div>
+  </div>
+
+  <div class="card indice-card">
+    <div class="paso-cab"><h2>Pasos</h2><button class="ver-todos" id="verTodos">Ver todos en una página</button></div>
+    <div class="indice" id="indice"></div>
+  </div>
+
+  <!-- ===================== PASOS ===================== -->
+  <div id="pasos">
+
+  <section class="paso card" data-titulo="Ingresar con la cuenta CESDE">
+    <div class="paso-cab"><div class="kicker">Paso 1 de 15</div><span class="tiempo">2 min</span></div>
+    <h2>Ingresa con tu cuenta CESDE</h2>
+    <p class="objetivo">Abrir las herramientas que vas a usar en pestañas separadas.</p>
+    <ol class="acciones">
+      <li>Abre <a href="https://make.powerautomate.com" target="_blank" rel="noopener">make.powerautomate.com</a> e inicia sesión con tu correo <code>@cesde.edu.co</code>.</li>
+      <li>En otra pestaña abre <a href="https://forms.office.com" target="_blank" rel="noopener">forms.office.com</a>.</li>
+      <li>En una tercera pestaña abre <a href="https://www.office.com" target="_blank" rel="noopener">office.com</a> (desde ahí entrarás a OneDrive y Excel).</li>
+      <li>Revisa arriba a la derecha que en las tres pestañas aparezca <b>la misma cuenta</b>.</li>
+    </ol>
+    <div class="ojo"><b>Ojo</b>Si el navegador entra solo con tu cuenta personal de Hotmail o Gmail, abre una ventana de incógnito y entra ahí con la cuenta CESDE.</div>
+    <label class="check"><input type="checkbox"> Tengo las tres pestañas abiertas con mi cuenta CESDE.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Crear el formulario">
+    <div class="paso-cab"><div class="kicker">Paso 2 de 15</div><span class="tiempo">10 min</span></div>
+    <h2>Crea el formulario de reporte</h2>
+    <p class="objetivo">Este formulario es la puerta de entrada: cada envío dispara el flujo.</p>
+    <ol class="acciones">
+      <li>En Forms haz clic en <span class="ui">Nuevo formulario</span>.</li>
+      <li>Título: <b>Reporte de novedades de planta</b>. Descripción: <i>Reporta aquí cualquier novedad de tu turno.</i></li>
+      <li>Agrega estas preguntas, en este orden:</li>
+    </ol>
+    <div class="tabla-scroll">
+    <table class="mapa">
+      <tr><th>#</th><th>Pregunta</th><th>Tipo</th><th>Opciones</th></tr>
+      <tr><td>1</td><td>Nombre de quien reporta</td><td>Texto</td><td>Obligatoria</td></tr>
+      <tr><td>2</td><td>Área</td><td>Elección</td><td>Mezclado · Horneo · Empaque · Bodega · Calidad</td></tr>
+      <tr><td>3</td><td>Tipo de novedad</td><td>Elección</td><td>Calidad del producto · Seguridad · Mantenimiento · Insumos</td></tr>
+      <tr><td>4</td><td>Prioridad</td><td>Elección</td><td><b>Alta</b> · Media · Baja</td></tr>
+      <tr><td>5</td><td>Número de lote (si aplica)</td><td>Texto</td><td>Opcional</td></tr>
+      <tr><td>6</td><td>Descripción de la novedad</td><td>Texto, <b>respuesta larga</b></td><td>Obligatoria</td></tr>
+    </table>
+    </div>
+    <ol class="acciones" start="4">
+      <li>Marca como <b>obligatorias</b> las preguntas 1, 2, 3, 4 y 6.</li>
+      <li>Arriba haz clic en <span class="ui">Configuración</span> y revisa que esté marcado <b>Solo lo pueden ver las personas de CESDE</b> y <b>Registrar nombre</b> (suelen venir así por defecto). Así el flujo conoce el correo de quien reporta.</li>
+      <li>Haz clic en <span class="ui">Vista previa</span> para revisar que se vea bien en el celular.</li>
+    </ol>
+    <figure class="captura"><img src="capturas/01-forms-inicio.jpg" alt="Botón Nuevo formulario en Forms" loading="lazy"><figcaption>En Forms, el botón «Nuevo formulario».</figcaption></figure>
+    <figure class="captura chica"><img src="capturas/02-forms-configuracion.png" alt="Configuración del formulario" loading="lazy"><figcaption>Configuración: solo personas de CESDE y Registrar nombre.</figcaption></figure>
+    <figure class="captura"><img src="capturas/03-forms-vista-previa-1.jpg" alt="Vista previa del formulario, parte 1" loading="lazy"><figcaption>Así se ve el formulario terminado (vista previa).</figcaption></figure>
+    <figure class="captura"><img src="capturas/04-forms-vista-previa-2.jpg" alt="Vista previa del formulario, parte 2" loading="lazy"><figcaption>Preguntas 5 y 6. Las obligatorias llevan asterisco rojo.</figcaption></figure>
+    <div class="ojo"><b>Escribe las opciones de Prioridad exactamente así:</b><code>Alta</code>, <code>Media</code>, <code>Baja</code>. La condición del paso 8 compara el texto letra por letra: <code>alta</code> o <code>Alta </code> (con espacio) no funcionan.</div>
+    <label class="check"><input type="checkbox"> Mi formulario tiene las 6 preguntas y está restringido a mi organización.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Preparar el Excel">
+    <div class="paso-cab"><div class="kicker">Paso 3 de 15</div><span class="tiempo">7 min</span></div>
+    <h2>Prepara el Excel con una tabla</h2>
+    <p class="objetivo">Power Automate solo puede escribir en Excel si los datos están dentro de una <b>tabla</b>.</p>
+    <ol class="acciones">
+      <li>Desde office.com entra a <span class="ui">OneDrive</span> → <span class="ui">+ Crear o cargar</span> → <span class="ui">Libro de Excel</span>. Si OneDrive aparece en inglés, los botones son <span class="ui">+ Create or upload</span> → <span class="ui">Excel workbook</span>.</li>
+      <li>Cambia el nombre del archivo a <b>Novedades_Planta</b> (clic sobre el nombre arriba).</li>
+      <li>En la fila 1, desde la celda A1, escribe estos encabezados, uno por celda:</li>
+    </ol>
+    <div class="copiable"><code>ID	Fecha	Reportante	Correo	Área	Tipo	Prioridad	Lote	Descripción	Estado</code><button class="btn-copiar" data-copiar="ID&#9;Fecha&#9;Reportante&#9;Correo&#9;Área&#9;Tipo&#9;Prioridad&#9;Lote&#9;Descripción&#9;Estado">Copiar</button></div>
+    <p class="aviso">Truco: copia esta línea, haz clic en A1 y pega. Cada palabra cae en su propia columna.</p>
+    <ol class="acciones" start="4">
+      <li>Selecciona de A1 a J1 y ve a <span class="ui">Insertar</span> → <span class="ui">Tabla</span>. Marca <b>La tabla tiene encabezados</b> → <span class="ui">Aceptar</span>. (En el navegador, Ctrl + T a veces abre una pestaña nueva en vez de crear la tabla.)</li>
+      <li>Con una celda de la tabla seleccionada, ve a la pestaña <span class="ui">Diseño de tabla</span> y, en el cuadro de la izquierda, cambia el nombre de la tabla a <code>TablaNovedades</code>.</li>
+      <li>Cierra el archivo. Excel en la web guarda solo.</li>
+    </ol>
+    <figure class="captura chica"><img src="capturas/05-onedrive-crear-excel.jpg" alt="Menú Create or upload de OneDrive" loading="lazy"><figcaption>OneDrive: «Create or upload» → «Excel workbook».</figcaption></figure>
+    <figure class="captura chica"><img src="capturas/06-excel-crear-tabla.png" alt="Cuadro Crear tabla" loading="lazy"><figcaption>Marca «La tabla tiene encabezados».</figcaption></figure>
+    <figure class="captura"><img src="capturas/07-excel-tabla-lista.jpg" alt="Excel con la tabla TablaNovedades" loading="lazy"><figcaption>Tabla lista: los 10 encabezados con filtros y el nombre TablaNovedades en «Diseño de tabla».</figcaption></figure>
+    <p class="aviso">¿Se complicó? Descarga la <a href="Novedades_Planta.xlsx" download>plantilla Novedades_Planta.xlsx</a> (ya trae la tabla) y súbela a la raíz de tu OneDrive.</p>
+    <label class="check"><input type="checkbox"> Tengo Novedades_Planta.xlsx en mi OneDrive con la tabla TablaNovedades.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Crear el flujo automatizado">
+    <div class="paso-cab"><div class="kicker">Paso 4 de 15</div><span class="tiempo">3 min</span></div>
+    <h2>Crea el flujo automatizado</h2>
+    <p class="objetivo">Un flujo <b>automatizado</b> arranca solo cuando ocurre un evento; en este caso, cuando alguien envía el formulario.</p>
+    <ol class="acciones">
+      <li>En Power Automate, en el menú izquierdo, haz clic en <span class="ui">+ Crear</span>.</li>
+      <li>Elige <span class="ui">Flujo de nube automatizado</span>.</li>
+      <li>Nombre del flujo: <b>Novedades de planta – TuNombre</b>.</li>
+      <li>En <span class="ui">Elija el desencadenador del flujo</span> escribe <b>forms</b> y selecciona <span class="ui">Cuando se envía una respuesta nueva</span> (Microsoft Forms).</li>
+      <li>Haz clic en <span class="ui">Crear</span> (no en «Omitir»).</li>
+    </ol>
+    <figure class="captura"><img src="capturas/08-pa-crear.jpg" alt="Pantalla Crear de Power Automate" loading="lazy"><figcaption>+ Crear → Flujo de nube automatizado.</figcaption></figure>
+    <figure class="captura"><img src="capturas/09-pa-desencadenador.png" alt="Elegir el desencadenador de Forms" loading="lazy"><figcaption>Nombre del flujo y desencadenador «Cuando se envía una respuesta nueva».</figcaption></figure>
+    <div class="nota"><b>¿Te aparece un cuadro para describir el flujo con Copilot?</b>Busca la opción para omitirlo o crearlo manualmente. Hoy lo armamos a mano para entender cada pieza.</div>
+    <label class="check"><input type="checkbox"> Veo el diseñador con el desencadenador de Forms.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Configurar el desencadenador">
+    <div class="paso-cab"><div class="kicker">Paso 5 de 15</div><span class="tiempo">2 min</span></div>
+    <h2>Conecta el desencadenador con tu formulario</h2>
+    <p class="objetivo">Le dices al flujo qué formulario debe vigilar.</p>
+    <ol class="acciones">
+      <li>Haz clic en la tarjeta <span class="ui">Cuando se envía una respuesta nueva</span>.</li>
+      <li>En <span class="ui">Id. de formulario</span>, despliega la lista y elige <b>Reporte de novedades de planta</b>.</li>
+    </ol>
+    <figure class="captura"><img src="capturas/10-pa-desencadenador-formulario.jpg" alt="Desencadenador con el formulario elegido" loading="lazy"><figcaption>El panel de la izquierda muestra el formulario elegido.</figcaption></figure>
+    <div class="ojo"><b>¿No aparece tu formulario?</b>Revisa que lo creaste con la misma cuenta CESDE. Si sigue sin aparecer, recarga la página de Power Automate.</div>
+    <label class="check"><input type="checkbox"> El desencadenador muestra mi formulario.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Obtener los detalles de la respuesta">
+    <div class="paso-cab"><div class="kicker">Paso 6 de 15</div><span class="tiempo">4 min</span></div>
+    <h2>Lee lo que escribió el reportante</h2>
+    <p class="objetivo">El desencadenador solo avisa que <i>llegó</i> una respuesta. Esta acción trae su contenido: nombre, área, prioridad, etc.</p>
+    <ol class="acciones">
+      <li>Debajo del desencadenador haz clic en el <span class="ui">+</span>. Se abre el panel <span class="ui">Agregar una acción</span>.</li>
+      <li>Busca <b>obtener los detalles de la respuesta</b> y elige esa acción (Microsoft Forms).</li>
+      <li>En <span class="ui">Id. de formulario</span> elige otra vez <b>Reporte de novedades de planta</b>.</li>
+      <li>Haz clic en <span class="ui">Id. de respuesta</span>, luego en el ícono azul del <b>rayo</b> que aparece a la derecha del campo (contenido dinámico) y selecciona <span class="ui">Id. de respuesta</span>.</li>
+    </ol>
+    <figure class="captura chica"><img src="capturas/11-pa-buscar-detalles.png" alt="Buscar la acción Obtener los detalles de la respuesta" loading="lazy"><figcaption>Busca la acción por su nombre.</figcaption></figure>
+    <figure class="captura"><img src="capturas/12-pa-rayo-id-respuesta.png" alt="Ícono del rayo y contenido dinámico" loading="lazy"><figcaption>El rayo (arriba) abre el contenido dinámico; fx (abajo) abre el editor de expresiones.</figcaption></figure>
+    <figure class="captura"><img src="capturas/13-pa-detalles-listo.jpg" alt="Acción configurada" loading="lazy"><figcaption>Así queda: el Id. de respuesta aparece como una ficha.</figcaption></figure>
+    <div class="nota"><b>¿Qué es el contenido dinámico?</b>Son los datos que producen los pasos anteriores. Con el ícono del rayo los insertas como si fueran fichas: el flujo los reemplaza por el valor real en cada ejecución.</div>
+    <label class="check"><input type="checkbox"> Agregué «Obtener los detalles de la respuesta» con el Id. de respuesta dinámico.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Agregar la fila en Excel">
+    <div class="paso-cab"><div class="kicker">Paso 7 de 15</div><span class="tiempo">8 min</span></div>
+    <h2>Guarda el registro en Excel</h2>
+    <p class="objetivo">Cada novedad queda como una fila nueva, sin que nadie la digite.</p>
+    <ol class="acciones">
+      <li><span class="ui">+</span> → busca <b>agregar una fila a una tabla</b> → elige la de <b>Excel Online (Empresas)</b>.</li>
+      <li>Configura la ubicación:
+        <ul>
+          <li><span class="ui">Ubicación</span>: OneDrive for Business (es la primera de la lista)</li>
+          <li><span class="ui">Biblioteca de documentos</span>: OneDrive</li>
+          <li><span class="ui">Archivo</span>: clic en el ícono de carpeta y busca <b>Novedades_Planta.xlsx</b></li>
+          <li><span class="ui">Tabla</span>: TablaNovedades</li>
+        </ul>
+      </li>
+      <li>En <span class="ui">Parámetros avanzados</span> haz clic en <span class="ui">Mostrar todo</span>. Aparecen las columnas de tu tabla. Llénalas así (los nombres en negrita vienen del <b>contenido dinámico</b>, el ícono del rayo):</li>
+    </ol>
+    <div class="ojo"><b>¿No encuentras el archivo con la carpeta?</b>El explorador solo muestra los primeros archivos de tu OneDrive. Si tienes muchos, escribe directamente en el campo <span class="ui">Archivo</span>: <code>/Novedades_Planta.xlsx</code> y luego despliega <span class="ui">Tabla</span>.</div>
+    <div class="tabla-scroll">
+    <table class="mapa">
+      <tr><th>Columna</th><th>Qué poner</th></tr>
+      <tr><td>ID</td><td><b>Id. de respuesta</b></td></tr>
+      <tr><td>Fecha</td><td>Una <b>expresión</b> (ícono <b>fx</b>); ver abajo</td></tr>
+      <tr><td>Reportante</td><td><b>Nombre de quien reporta</b></td></tr>
+      <tr><td>Correo</td><td><b>Responders' Email</b> (aparece en inglés; usa <span class="ui">Ver más</span>)</td></tr>
+      <tr><td>Área</td><td><b>Área</b></td></tr>
+      <tr><td>Tipo</td><td><b>Tipo de novedad</b></td></tr>
+      <tr><td>Prioridad</td><td><b>Prioridad</b></td></tr>
+      <tr><td>Lote</td><td><b>Número de lote (si aplica)</b></td></tr>
+      <tr><td>Descripción</td><td><b>Descripción de la novedad</b></td></tr>
+      <tr><td>Estado</td><td>Escribe el texto <code>Abierta</code></td></tr>
+    </table>
+    </div>
+    <p>Para <b>Fecha</b>: haz clic en el campo, luego en <b>fx</b>, <b>pega</b> esta expresión y presiona <span class="ui">Agregar</span>. Pone la fecha y hora de Colombia:</p>
+    <div class="copiable"><code>convertFromUtc(utcNow(), 'SA Pacific Standard Time', 'dd/MM/yyyy HH:mm')</code><button class="btn-copiar">Copiar</button></div>
+    <div class="ojo"><b>Pégala, no la escribas a mano</b>El editor de expresiones cierra solo los paréntesis y las comillas; si la tecleas, es fácil que quede un paréntesis de más y aparezca «Hay un problema en esta expresión».</div>
+    <div class="nota"><b>Truco para encontrar los campos rápido</b>En el panel del contenido dinámico hay un cuadro <span class="ui">Buscar</span>: escribe parte del nombre (por ejemplo «Tipo de novedad») y haz clic en el resultado.</div>
+    <figure class="captura chica"><img src="capturas/14-pa-contenido-dinamico.png" alt="Lista de contenido dinámico del formulario" loading="lazy"><figcaption>Con «Ver más» aparecen Responders' Email y Submission time.</figcaption></figure>
+    <figure class="captura"><img src="capturas/15-pa-excel-columnas.jpg" alt="Columnas de Excel llenas" loading="lazy"><figcaption>Las 10 columnas listas. Estado es el texto fijo «Abierta».</figcaption></figure>
+    <label class="check"><input type="checkbox"> Llené las 10 columnas de la fila de Excel.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Agregar la condición">
+    <div class="paso-cab"><div class="kicker">Paso 8 de 15</div><span class="tiempo">4 min</span></div>
+    <h2>Haz que el flujo decida: ¿es urgente?</h2>
+    <p class="objetivo">La <b>Condición</b> es un «sí o no». Según la respuesta, el flujo toma un camino u otro.</p>
+    <ol class="acciones">
+      <li><span class="ui">+</span> → busca <b>condición</b> → elige <span class="ui">Condición</span> (Control).</li>
+      <li>Configúrala en una sola línea:
+        <ul>
+          <li>Primer cuadro (<span class="ui">Seleccionar un valor</span>): <b>Prioridad</b>. Aparece dos veces en el contenido dinámico: elige la que está bajo <b>Obtener los detalles de la respuesta</b>.</li>
+          <li>Operador: <b>es igual que</b></li>
+          <li>Segundo cuadro: escribe <code>Alta</code></li>
+        </ul>
+      </li>
+      <li>Verás dos ramas: <b>True</b> (sí es Alta) y <b>False</b> (Media o Baja). En el diseñador aparecen en inglés.</li>
+    </ol>
+    <figure class="captura"><img src="capturas/16-pa-condicion.jpg" alt="Condición configurada con ramas True y False" loading="lazy"><figcaption>Prioridad es igual que Alta, con sus ramas True y False.</figcaption></figure>
+    <div class="nota"><b>Piénsalo como en planta</b>Un sello mal hecho en un lote o un riesgo de seguridad no puede esperar al cierre del turno. Una novedad baja, sí. La condición replica esa decisión que hoy toma una persona.</div>
+    <label class="check"><input type="checkbox"> Mi condición compara Prioridad con «Alta».</label>
+  </section>
+
+  <section class="paso card" data-titulo="Correo urgente al supervisor">
+    <div class="paso-cab"><div class="kicker">Paso 9 de 15</div><span class="tiempo">4 min</span></div>
+    <h2>Rama True: correo urgente al supervisor</h2>
+    <p class="objetivo">Cuando la prioridad es Alta, el supervisor se entera al instante.</p>
+    <ol class="acciones">
+      <li>Dentro de la rama <b>True</b> haz clic en <span class="ui">+</span> → busca <b>enviar correo electrónico</b> → elige <span class="ui">Enviar correo electrónico (V2)</span> de Office 365 Outlook.</li>
+      <li><span class="ui">A</span>: escribe <b>tu propio correo CESDE</b> y elígelo en la sugerencia (en el ejercicio tú haces de supervisor).</li>
+      <li><span class="ui">Asunto</span>: escribe <code>URGENTE: Novedad ALTA en </code> y luego inserta <b>Área</b>.</li>
+      <li><span class="ui">Cuerpo</span>: escribe el texto y en cada espacio inserta el dato con el contenido dinámico:</li>
+    </ol>
+    <div class="copiable"><code>Se reportó una novedad de prioridad ALTA.
+
+Reporta: [Nombre de quien reporta]
+Área: [Área]
+Tipo: [Tipo de novedad]
+Lote: [Número de lote]
+Descripción: [Descripción de la novedad]
+
+Por favor atiéndela lo antes posible.</code><button class="btn-copiar">Copiar</button></div>
+    <p class="aviso">Copia el texto, pégalo en el cuerpo y reemplaza cada <code>[...]</code> por el contenido dinámico correspondiente.</p>
+    <figure class="captura chica"><img src="capturas/17-pa-correo-urgente.png" alt="Correo urgente configurado" loading="lazy"><figcaption>Destinatario, asunto con el Área y cuerpo con los datos del reporte.</figcaption></figure>
+    <label class="check"><input type="checkbox"> Configuré el correo urgente en la rama True.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Alerta en Teams">
+    <div class="paso-cab"><div class="kicker">Paso 10 de 15</div><span class="tiempo">3 min</span></div>
+    <h2>Rama True: alerta por Teams</h2>
+    <p class="objetivo">En planta el supervisor no siempre mira el correo; un mensaje en Teams llega al celular.</p>
+    <ol class="acciones">
+      <li>Todavía en la rama <b>True</b>, debajo del correo: <span class="ui">+</span> → busca <b>publicar un mensaje en un chat o canal</b> → elige <span class="ui">Publicar mensaje en un chat o canal</span> (Microsoft Teams).</li>
+      <li>Si te pide <span class="ui">Crear conexión</span>, haz clic en <span class="ui">Iniciar sesión</span> con tu cuenta CESDE.</li>
+      <li><span class="ui">Publicar como</span>: Bot de Flow.</li>
+      <li><span class="ui">Publicar en</span>: Chatear con un bot de Flow.</li>
+      <li><span class="ui">Recipient</span>: escribe tu correo CESDE y elígelo en la sugerencia.</li>
+      <li><span class="ui">Mensaje</span>: <code>URGENTE: Novedad ALTA en</code> <b>Área</b> <code>-</code> <b>Descripción de la novedad</b>.</li>
+    </ol>
+    <figure class="captura chica"><img src="capturas/20-pa-teams.png" alt="Acción de Teams configurada" loading="lazy"><figcaption>El mensaje llega al chat de Teams con el bot de Flow.</figcaption></figure>
+    <label class="check"><input type="checkbox"> Agregué la alerta de Teams en la rama True.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Confirmación al reportante">
+    <div class="paso-cab"><div class="kicker">Paso 11 de 15</div><span class="tiempo">3 min</span></div>
+    <h2>Rama False: confirmación al reportante</h2>
+    <p class="objetivo">Quien reporta una novedad Media o Baja recibe la confirmación de que quedó registrada.</p>
+    <ol class="acciones">
+      <li>En la rama <b>False</b>: <span class="ui">+</span> → <span class="ui">Enviar correo electrónico (V2)</span>.</li>
+      <li><span class="ui">A</span>: este campo busca personas, así que primero haz clic en el ícono de engranaje a su derecha → <span class="ui">Usar contenido dinámico</span>. Luego, con el rayo, inserta <b>Responders' Email</b>.</li>
+      <li><span class="ui">Asunto</span>: <code>Recibimos tu reporte #</code> + <b>Id. de respuesta</b>.</li>
+      <li><span class="ui">Cuerpo</span>:</li>
+    </ol>
+    <div class="copiable"><code>Hola [Nombre de quien reporta]:
+
+Tu novedad de prioridad [Prioridad] en el área de [Área] quedó registrada.
+El equipo la revisará durante el turno.
+
+Gracias por reportar.</code><button class="btn-copiar">Copiar</button></div>
+    <figure class="captura chica"><img src="capturas/18-pa-usar-contenido-dinamico.png" alt="Opción Usar contenido dinámico" loading="lazy"><figcaption>Engranaje del campo A → «Usar contenido dinámico».</figcaption></figure>
+    <figure class="captura chica"><img src="capturas/19-pa-correo-confirmacion.png" alt="Correo de confirmación configurado" loading="lazy"><figcaption>Correo de confirmación terminado.</figcaption></figure>
+    <p>Arriba a la derecha haz clic en <span class="ui">Guardar</span>. Debe aparecer el mensaje verde «Su flujo está listo para usarse». Si aparece un error en rojo, ve al paso de errores frecuentes (paso 15).</p>
+    <figure class="captura"><img src="capturas/21-pa-flujo-completo.jpg" alt="Flujo completo en el diseñador" loading="lazy"><figcaption>El flujo completo: Forms, detalles, Excel, Condición y las dos ramas.</figcaption></figure>
+    <label class="check"><input type="checkbox"> Guardé el flujo sin errores.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Prueba 1: prioridad Alta">
+    <div class="paso-cab"><div class="kicker">Paso 12 de 15</div><span class="tiempo">4 min</span></div>
+    <h2>Prueba 1: una novedad urgente</h2>
+    <p class="objetivo">Comprobar la rama True.</p>
+    <ol class="acciones">
+      <li>En el diseñador haz clic en <span class="ui">Probar</span> → marca <span class="ui">Manualmente</span> → botón <span class="ui">Probar</span>. El flujo queda esperando.</li>
+      <li>En Forms abre el enlace real de tu formulario (<span class="ui">Recopilar respuestas</span> → <span class="ui">Copiar vínculo</span> y pégalo en otra pestaña). Las respuestas enviadas desde la <b>Vista previa</b> no disparan el flujo. Llénalo así:
+        <ul>
+          <li>Área: <b>Empaque</b> · Tipo: <b>Calidad del producto</b> · Prioridad: <b>Alta</b></li>
+          <li>Lote: <b>L-2026-0412</b></li>
+          <li>Descripción: <i>Paquetes de galletas con sellado abierto en la línea 3.</i></li>
+        </ul>
+      </li>
+      <li>Envía y vuelve a Power Automate. En menos de un minuto cada paso debe tener un <b>check verde</b>.</li>
+    </ol>
+    <div class="nota"><b>¿Tarda?</b>El disparador de Forms puede demorar hasta 1 o 2 minutos. No envíes el formulario varias veces seguidas.</div>
+    <figure class="captura"><img src="capturas/22-pa-probar-manualmente.jpg" alt="Panel Probar flujo" loading="lazy"><figcaption>Probar flujo → Manualmente → Probar.</figcaption></figure>
+    <figure class="captura"><img src="capturas/23-prueba-alta.jpg" alt="Ejecución con prioridad Alta" loading="lazy"><figcaption>Resultado: la rama True en verde y la rama False omitida (círculo gris).</figcaption></figure>
+    <label class="check"><input type="checkbox"> La prueba con prioridad Alta salió en verde.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Prueba 2: prioridad Baja">
+    <div class="paso-cab"><div class="kicker">Paso 13 de 15</div><span class="tiempo">3 min</span></div>
+    <h2>Prueba 2: una novedad sin urgencia</h2>
+    <p class="objetivo">Comprobar la rama False.</p>
+    <ol class="acciones">
+      <li>Repite <span class="ui">Probar</span> → <span class="ui">Manualmente</span>.</li>
+      <li>Llena el formulario con: Área <b>Bodega</b> · Tipo <b>Insumos</b> · Prioridad <b>Baja</b> · Descripción <i>Faltan 2 cajas de etiquetas para el turno de mañana.</i></li>
+      <li>En la ejecución, la rama <b>False</b> debe estar en verde y la rama True aparece como omitida.</li>
+    </ol>
+    <div class="nota"><b>Otra forma de revisar</b>Como el flujo ya está activado, cada envío del formulario lo ejecuta aunque no uses «Probar». En <span class="ui">Mis flujos</span> → tu flujo → <span class="ui">Historial de ejecución de 28 días</span> ves cada ejecución y puedes abrirla.</div>
+    <figure class="captura"><img src="capturas/24-historial-ejecuciones.jpg" alt="Historial de ejecuciones" loading="lazy"><figcaption>Historial: las dos ejecuciones con estado «Correcto».</figcaption></figure>
+    <figure class="captura"><img src="capturas/25-prueba-baja.jpg" alt="Ejecución con prioridad Baja" loading="lazy"><figcaption>Resultado: esta vez se ejecuta la rama False.</figcaption></figure>
+    <label class="check"><input type="checkbox"> La prueba con prioridad Baja tomó la rama False.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Verificar resultados">
+    <div class="paso-cab"><div class="kicker">Paso 14 de 15</div><span class="tiempo">2 min</span></div>
+    <h2>Verifica los resultados</h2>
+    <p class="objetivo">El flujo funciona si se cumplen las cuatro evidencias.</p>
+    <ol class="acciones">
+      <li><b>Excel</b>: abre Novedades_Planta.xlsx. Debe haber <b>2 filas</b> con fecha, datos y estado «Abierta».</li>
+      <li><b>Outlook</b>: tienes el correo «Novedad ALTA en Empaque».</li>
+      <li><b>Teams</b>: en el chat con Flow bot está la alerta.</li>
+      <li><b>Outlook</b>: tienes el correo «Recibimos tu reporte #…» de la prueba 2.</li>
+    </ol>
+    <figure class="captura"><img src="capturas/26-excel-resultados.png" alt="Excel con dos filas registradas" loading="lazy"><figcaption>Las dos novedades quedaron registradas solas en la tabla.</figcaption></figure>
+    <p>Toma un pantallazo de las cuatro evidencias y del flujo completo en el diseñador: es tu entrega de la sesión.</p>
+    <label class="check"><input type="checkbox"> Tengo las cuatro evidencias.</label>
+  </section>
+
+  <section class="paso card" data-titulo="Errores frecuentes y retos">
+    <div class="paso-cab"><div class="kicker">Paso 15 de 15</div><span class="tiempo">2 min + retos</span></div>
+    <h2>Errores frecuentes y retos extra</h2>
+    <div class="tabla-scroll">
+    <table class="mapa">
+      <tr><th>Síntoma</th><th>Causa probable</th><th>Solución</th></tr>
+      <tr><td>Siempre se va por la rama False</td><td>«Alta» está escrita distinto en Forms y en la condición</td><td>Revisa mayúsculas, tildes y espacios en ambos lados</td></tr>
+      <tr><td>Error en «Agregar una fila a una tabla»</td><td>El rango no está como tabla o el archivo está en otra cuenta</td><td>Repite el paso 3 (Insertar → Tabla) con la cuenta CESDE</td></tr>
+      <tr><td>El archivo no aparece al buscarlo con la carpeta</td><td>El explorador solo muestra los primeros archivos de OneDrive</td><td>Escribe la ruta <code>/Novedades_Planta.xlsx</code> en el campo Archivo</td></tr>
+      <tr><td>«Hay un problema en esta expresión»</td><td>Se tecleó la expresión y quedaron paréntesis o comillas de más</td><td>Borra todo y pega la expresión con el botón Copiar</td></tr>
+      <tr><td>No puedo poner el correo dinámico en el campo A</td><td>El campo está en modo de búsqueda de personas</td><td>Engranaje del campo → Usar contenido dinámico</td></tr>
+      <tr><td>No aparecen los campos del formulario en el contenido dinámico</td><td>Falta la acción «Obtener los detalles de la respuesta»</td><td>Agrégala (paso 6) y usa sus datos</td></tr>
+      <tr><td>El correo del respondedor llega vacío</td><td>El formulario acepta respuestas anónimas</td><td>En Forms: Solo mi organización + Registrar nombre</td></tr>
+      <tr><td>La prueba se queda esperando</td><td>El formulario se envió antes de iniciar la prueba</td><td>Usa Probar → Con una ejecución anterior, o envía otra respuesta</td></tr>
+    </table>
+    </div>
+
+    <h3>Retos si terminas antes</h3>
+    <ol class="acciones">
+      <li><b>Seguridad siempre es urgente:</b> cambia la condición para que también vaya por True cuando el Tipo sea «Seguridad» (agrega una fila con <span class="ui">+ Agregar</span> y cambia <b>Y</b> por <b>O</b>).</li>
+      <li><b>Lote obligatorio en calidad:</b> en Forms haz que el lote se pida solo si el Tipo es «Calidad del producto» (ramificación del formulario).</li>
+      <li><b>Resumen diario:</b> crea un segundo flujo <span class="ui">Flujo de nube programado</span> que todos los días a las 6:00 p. m. te envíe un correo con las novedades del día (pista: <span class="ui">Enumerar las filas presentes en una tabla</span> + <span class="ui">Crear tabla HTML</span>).</li>
+    </ol>
+
+    <div class="nota"><b>Lo que aprendiste hoy</b>Disparar un flujo desde un formulario, leer la respuesta con contenido dinámico, escribir en Excel con una expresión de fecha, tomar decisiones con una Condición y notificar por dos canales distintos. Es el mismo patrón que vas a encontrar en calidad, mantenimiento, talento humano y compras.</div>
+    <label class="check"><input type="checkbox"> Terminé el ejercicio.</label>
+  </section>
+
+  </div>
+
+  <div class="nav" id="nav">
+    <button class="btn sec" id="ant">← Anterior</button>
+    <button class="btn prim" id="sig">Siguiente →</button>
+  </div>
+
+</main>
+
+<footer>CESDE S.A.S. · Bootcamp de automatización con Power Platform · Facilitador: Juan José Gallego Mesa · 2026</footer>
+
+<script>
+(function(){
+  var CLAVE = 'novedadesPlanta.v1';
+  var pasos = Array.prototype.slice.call(document.querySelectorAll('.paso'));
+  var total = pasos.length;
+  var estado = { actual: 0, hechos: [] };
+  try { var g = JSON.parse(localStorage.getItem(CLAVE)); if (g && Array.isArray(g.hechos)) estado = g; } catch(e){}
+
+  function guardar(){ try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch(e){} }
+
+  var indice = document.getElementById('indice');
+  pasos.forEach(function(p, i){
+    var b = document.createElement('button');
+    b.textContent = i + 1;
+    b.title = p.getAttribute('data-titulo');
+    b.addEventListener('click', function(){ ir(i, true); });
+    indice.appendChild(b);
+
+    var chk = p.querySelector('.check input');
+    chk.checked = estado.hechos.indexOf(i) > -1;
+    chk.addEventListener('change', function(){
+      var k = estado.hechos.indexOf(i);
+      if (chk.checked && k < 0) estado.hechos.push(i);
+      if (!chk.checked && k > -1) estado.hechos.splice(k, 1);
+      guardar(); pintar();
+    });
+  });
+
+  function ir(i, desplazar){
+    estado.actual = Math.max(0, Math.min(total - 1, i));
+    guardar(); pintar();
+    if (desplazar) pasos[estado.actual].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function pintar(){
+    var n = estado.hechos.length;
+    document.getElementById('barra').style.width = (n / total * 100) + '%';
+    document.getElementById('contador').textContent = n + '/' + total + ' pasos';
+    pasos.forEach(function(p, i){
+      p.classList.toggle('activo', i === estado.actual);
+      p.querySelector('.check').classList.toggle('ok', estado.hechos.indexOf(i) > -1);
+      var b = indice.children[i];
+      b.classList.toggle('hecho', estado.hechos.indexOf(i) > -1);
+      b.classList.toggle('actual', i === estado.actual);
+    });
+    document.getElementById('ant').disabled = estado.actual === 0;
+    var sig = document.getElementById('sig');
+    sig.disabled = estado.actual === total - 1;
+  }
+
+  document.getElementById('ant').addEventListener('click', function(){ ir(estado.actual - 1, true); });
+  document.getElementById('sig').addEventListener('click', function(){
+    var chk = pasos[estado.actual].querySelector('.check input');
+    if (!chk.checked){ chk.checked = true; chk.dispatchEvent(new Event('change')); }
+    ir(estado.actual + 1, true);
+  });
+
+  var verTodos = document.getElementById('verTodos');
+  verTodos.addEventListener('click', function(){
+    var on = document.body.classList.toggle('todos');
+    document.getElementById('nav').style.display = on ? 'none' : '';
+    verTodos.textContent = on ? 'Ver paso por paso' : 'Ver todos en una página';
+  });
+
+  document.querySelectorAll('.btn-copiar').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var txt = btn.getAttribute('data-copiar') || btn.parentNode.querySelector('code').textContent;
+      function listo(){ var t = btn.textContent; btn.textContent = '¡Copiado!'; setTimeout(function(){ btn.textContent = t; }, 1500); }
+      try {
+        navigator.clipboard.writeText(txt).then(listo, function(){ respaldo(txt); listo(); });
+      } catch(e){ respaldo(txt); listo(); }
+    });
+  });
+  function respaldo(txt){
+    try { var a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } catch(e){}
+  }
+
+  var visor = document.createElement('div');
+  visor.className = 'visor';
+  visor.innerHTML = '<img alt="">';
+  document.body.appendChild(visor);
+  visor.addEventListener('click', function(){ visor.classList.remove('on'); });
+  document.querySelectorAll('figure.captura img').forEach(function(img){
+    img.addEventListener('click', function(){ visor.firstChild.src = img.src; visor.classList.add('on'); });
+  });
+
+  pintar();
+})();
+</script>
+</body>
+</html>
